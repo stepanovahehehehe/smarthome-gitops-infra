@@ -46,7 +46,7 @@ spec:
       containers:
         - name: rules
           # Тег изменяется только слиянием Pull Request, созданного конвейером.
-          image: ghcr.io/stepanovahehehehe/rules:0000000000000000000000000000000000000000
+          image: ghcr.io/stepanovahehehehe/rules:aee72c1c49c7d371cb0c69ba80d9eea564d091a6
           ports:
             - name: http
               containerPort: 8085
