@@ -1,0 +1,29 @@
+name: verify
+
+on:
+  pull_request:
+    paths: ["canary/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  conftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Правила и сценарий установки берутся из рабочего репозитория.
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/smarthome-gitops
+          path: tooling
+
+      - name: Установка conftest
+        run: bash tooling/scripts/install-conftest.sh
+
+      - name: Проверка манифестов релиза
+        run: conftest test canary --policy tooling/policy/manifests
+
+      - name: Проверка наличия образа
+        run: docker manifest inspect "$(awk '$1 == "image:" {print $2}' canary/rollout.yaml)" > /dev/null

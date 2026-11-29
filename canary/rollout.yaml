@@ -1,0 +1,84 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: rules
+  namespace: gitops05-release
+  labels:
+    app: rules
+    org.bstu.course: RSIOT
+    org.bstu.variant: "5"
+    org.bstu.student.id: "230243"
+    org.bstu.slug: 230243-v5
+spec:
+  # При 10 репликах шаг 10 % соответствует одному поду без маршрутизатора трафика.
+  replicas: 10
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 120
+  strategy:
+    canary:
+      maxSurge: 1
+      maxUnavailable: 0
+      steps:
+        - setWeight: 10
+        - pause:
+            duration: 3m
+        - setWeight: 100
+  selector:
+    matchLabels:
+      app: rules
+  template:
+    metadata:
+      labels:
+        app: rules
+        org.bstu.course: RSIOT
+        org.bstu.variant: "5"
+        org.bstu.student.id: "230243"
+        org.bstu.slug: 230243-v5
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 20
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rules
+          # Тег изменяется только слиянием Pull Request, созданного конвейером.
+          image: ghcr.io/stepanovahehehehe/rules:0000000000000000000000000000000000000000
+          ports:
+            - name: http
+              containerPort: 8085
+          envFrom:
+            # ConfigMap с параметрами стенда создаётся Terraform.
+            - configMapRef:
+                name: rules-config
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 96Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

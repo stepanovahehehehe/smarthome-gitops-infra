@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: rules
+  namespace: gitops05-release
+  labels:
+    app: rules
+    org.bstu.course: RSIOT
+    org.bstu.variant: "5"
+    org.bstu.student.id: "230243"
+    org.bstu.slug: 230243-v5
+spec:
+  type: ClusterIP
+  selector:
+    app: rules
+  ports:
+    - name: http
+      port: 8085
+      targetPort: http
